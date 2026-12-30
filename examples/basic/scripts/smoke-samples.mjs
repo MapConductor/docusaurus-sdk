@@ -1,0 +1,148 @@
+// Every sample page (docs/<category>/<page>.md): its maps load without a
+// console error, each shows its code below it, and what pages do on a click.
+// Run against a running site: BASE=http://localhost:3210 node scripts/smoke-samples.mjs <screenshot dir>
+import { readdirSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE ?? 'http://localhost:3210';
+const out = process.argv[2] ?? '.';
+const docs = new URL('../docs/', import.meta.url);
+const PAGES = readdirSync(docs, { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .flatMap((d) => readdirSync(new URL(`${d.name}/`, docs)).filter((f) => f.endsWith('.md')).map((f) => `${d.name}/${f.slice(0, -3)}`));
+const urlOf = (page) => (page === 'start/hello-map' ? '/' : `/${page}`);
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const res = {};
+const ok = (name, cond, detail) => { res[name] = cond ? 'OK' : `FAIL ${JSON.stringify(detail)}`; };
+
+async function open(path) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1000 } });
+  const errors = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+  page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  await page.goto(`${BASE}${path}`);
+  // Every map of the page has its state and its map (the holder) once loaded.
+  await page.waitForFunction(() => {
+    const maps = [...document.querySelectorAll('.mapconductor-map')];
+    return maps.length > 0 && maps.every((m) => m.mapState?.getMapViewHolder());
+  }, null, { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(2500);
+  return { page, errors };
+}
+
+/** Screen point of a coordinate on the page's `index`th map. */
+const screenOf = (page, lat, lng, index = 0) => page.evaluate(([lat, lng, index]) => {
+  const map = document.querySelectorAll('.mapconductor-map')[index];
+  const p = map.mapState.getMapViewHolder().toScreenOffset({ latitude: lat, longitude: lng, altitude: 0 });
+  const r = map.getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+}, [lat, lng, index]);
+
+const click = async (page, lat, lng, index = 0, dy = 0) => {
+  const at = await screenOf(page, lat, lng, index);
+  await page.mouse.click(at.x, at.y + dy);
+  await page.waitForTimeout(1000);
+};
+
+const toView = async (page, index) => {
+  await page.evaluate((i) => document.querySelectorAll('.mapconductor-map')[i].scrollIntoView({ block: 'center' }), index);
+  await page.waitForTimeout(800);
+};
+
+const bubbles = (page) => page.evaluate(() =>
+  [...document.querySelectorAll('.mc-info-bubble-content')]
+    .filter((b) => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== 'hidden')
+    .map((b) => b.textContent.trim().replace(/\s+/g, ' ').slice(0, 40)));
+
+// Every page: loads, shows its code, no errors.
+for (const id of PAGES) {
+  const { page, errors } = await open(urlOf(id));
+  const maps = await page.evaluate(() => [...document.querySelectorAll('.mapconductor-map')].map((m) => !!m.mapState?.getMapViewHolder()));
+  ok(`${id}: maps load`, maps.length > 0 && maps.every(Boolean), maps);
+  const code = await page.evaluate(() => [...document.querySelectorAll('.mapconductor-map')].map((m) =>
+    // Docusaurus draws each line as an element: no newline in the text.
+    /^`{3,}mapconductor\s*[A-Z]\w*MapView/.test(m.nextElementSibling?.querySelector('pre')?.textContent ?? '')));
+  ok(`${id}: each map shows its code below it`, code.length > 0 && code.every(Boolean), code);
+  await page.screenshot({ path: `${out}/sample-${id.replace('/', '-')}.png` });
+  ok(`${id}: no console errors`, errors.length === 0, errors);
+  await page.close();
+}
+
+// hello-map: step 3's bubble on a marker click.
+{
+  const { page } = await open('/');
+  await toView(page, 2);
+  await click(page, 35.6812, 139.7671, 2, -15);
+  const b = await bubbles(page);
+  ok('hello-map: the marker opens its bubble', b.some((t) => t.startsWith('東京駅')), b);
+  await page.close();
+}
+
+// Bubbles open at first; a map click closes them.
+{
+  const { page } = await open('/bubble/info-bubble-multiple');
+  await toView(page, 0);
+  const first = await bubbles(page);
+  await click(page, 37.75, -122.45);
+  ok('info-bubble-multiple: three open at first, a map click closes all', first.length === 3 && (await bubbles(page)).length === 0, first);
+  await page.close();
+}
+
+// A bubble's Markdown and HTML: GitHub's tags only, the image from static/.
+{
+  const { page } = await open('/bubble/info-bubble-rich');
+  await toView(page, 0);
+  const html = await page.evaluate(() => {
+    const b = document.querySelector('.mc-info-bubble-content');
+    return b ? { img: b.querySelector('img')?.getAttribute('src'), h: !!b.querySelector('h3,h2,h4'), script: !!b.querySelector('script') } : null;
+  });
+  ok('info-bubble-rich: heading and image in the bubble, no script', html?.img === '/img/duck.png' && html.h && !html.script, html);
+  await page.close();
+}
+
+// ResetButton: bubble opened, marker dragged, camera moved; the button puts all back.
+{
+  const { page } = await open('/start/reset-button');
+  await toView(page, 0);
+  await click(page, 35.6812, 139.7671, 0, -15);
+  const opened = await bubbles(page);
+  const from = await screenOf(page, 35.6812, 139.7671);
+  await page.mouse.move(from.x, from.y - 15);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(from.x + 12 * i, from.y - 15 + 6 * i);
+  await page.mouse.up();
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    const s = document.querySelector('.mapconductor-map').mapState;
+    s.moveCameraTo(s.cameraPosition.copy({ position: { latitude: 35.69, longitude: 139.70, altitude: 0 }, zoom: 12 }));
+  });
+  await page.waitForTimeout(1000);
+  const button = page.locator('.mc-reset-button');
+  ok('reset-button: its label is the one written', (await button.getAttribute('aria-label')) === '地図を元に戻す');
+  await button.click();
+  await page.waitForTimeout(1500);
+  const camera = await page.evaluate(() => {
+    const c = document.querySelector('.mapconductor-map').mapState.cameraPosition;
+    return { lat: c.position.latitude, lng: c.position.longitude, zoom: c.zoom };
+  });
+  ok('reset-button: the bubble opened, and the button closes it (the var back)', opened.length === 1 && (await bubbles(page)).length === 0, opened);
+  ok('reset-button: the camera back as written', Math.abs(camera.lat - 35.6812) < 1e-4 && Math.abs(camera.lng - 139.7671) < 1e-4 && Math.abs(camera.zoom - 15) < 0.01, camera);
+  // The marker is back where the block put it: a click there opens its bubble again.
+  await click(page, 35.6812, 139.7671, 0, -15);
+  ok('reset-button: the dragged marker is back at its written position', (await bubbles(page)).length === 1, await bubbles(page));
+  await page.screenshot({ path: `${out}/reset-button-after.png` });
+  await page.close();
+}
+
+// Files from static/: the images are served and loaded.
+for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], ['/layer/ground-image', '/img/university_of_eswatini.png']]) {
+  const { page } = await open(path);
+  const loaded = await page.evaluate((file) => performance.getEntriesByType('resource').some((e) => e.name.endsWith(file)), file);
+  ok(`${path}: ${file} is loaded`, loaded, file);
+  await page.close();
+}
+
+console.log(JSON.stringify(res, null, 2));
+await browser.close();
+process.exit(Object.values(res).every((v) => v === 'OK') ? 0 : 1);

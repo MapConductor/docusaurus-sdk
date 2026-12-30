@@ -1,0 +1,20 @@
+{
+  "name": "mapconductor-docusaurus-sdk",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "js-map-dsl/",
+    "docusaurus-sdk/",
+    "docusaurus-for-maplibre/",
+    "examples/*"
+  ],
+  "scripts": {
+    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre",
+    "build": "npm run build:packages && npm run build --workspace @mapconductor/example-docusaurus-basic",
+    "start": "npm run build:packages && npm run start --workspace @mapconductor/example-docusaurus-basic",
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

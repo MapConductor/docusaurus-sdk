@@ -1,0 +1,10 @@
+node_modules/
+dist/
+build/
+.docusaurus/
+.cache-loader/
+test/.out/
+.env
+.env.*
+!.env.example
+.DS_Store

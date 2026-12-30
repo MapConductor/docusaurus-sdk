@@ -1,0 +1,4 @@
+[submodule "js-map-dsl"]
+	path = js-map-dsl
+	url = git@github.com:MapConductor/js-map-dsl.git
+	branch = develop

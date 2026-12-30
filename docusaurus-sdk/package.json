@@ -1,0 +1,63 @@
+{
+  "name": "@mapconductor/docusaurus-sdk",
+  "version": "0.1.0",
+  "description": "MapConductor for Docusaurus: ```mapconductor blocks of Markdown become maps, drawn with MapConductor's React SDK",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./remark": {
+      "types": "./dist/remark.d.ts",
+      "default": "./dist/remark.js"
+    },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    },
+    "./dsl": {
+      "types": "./dist/dsl.d.ts",
+      "default": "./dist/dsl.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "node --test test/*.test.mjs"
+  },
+  "author": "MapConductor",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@mapconductor/js-map-dsl": "^0.1.0",
+    "hast-util-raw": "^9.1.0",
+    "hast-util-to-html": "^9.0.5",
+    "mdast-util-from-markdown": "^2.0.2",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-hast": "^13.2.0",
+    "micromark-extension-gfm": "^3.0.0"
+  },
+  "peerDependencies": {
+    "@docusaurus/core": "^3.0.0",
+    "@mapconductor/js-sdk-core": "^0.5.1",
+    "@mapconductor/js-sdk-react": "^0.6.0",
+    "react": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@docusaurus/types": "^3.10.2",
+    "@types/react": "^19.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "maps",
+    "docusaurus",
+    "docusaurus-plugin",
+    "markdown",
+    "mapconductor"
+  ]
+}

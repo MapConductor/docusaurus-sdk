@@ -1,0 +1,66 @@
+# MapConductor for Docusaurus
+
+A ```` ```mapconductor ```` code block in Docusaurus Markdown becomes a map. The blocks are written the same way as MapConductor for Astro, and are drawn with MapConductor's React SDK.
+
+```mapconductor
+MapLibreMapView {
+    cameraPosition = MapCameraPosition(position = (35.6812, 139.7671), zoom = 14)
+    Marker { position = (35.6812, 139.7671); icon = DefaultMarkerIcon(label = "駅") }
+}
+```
+
+## Packages
+
+| | |
+|---|---|
+| `docusaurus-sdk/` (`@mapconductor/docusaurus-sdk`) | The Docusaurus plugin (MDX components), the remark plugin (`/remark`), and the live map: the block's interpreter drawn with `@mapconductor/js-sdk-react`. |
+| `docusaurus-for-maplibre/` (`@mapconductor/docusaurus-for-maplibre`) | `MapLibreMapView` / `MapLibreMapView2D`, using `@mapconductor/react-for-maplibre`. |
+| `js-map-dsl/` (submodule) | `@mapconductor/js-map-dsl`, the language itself, shared with astro-sdk: parser, elements, build-time check, evaluation, bubble Markdown. |
+| `examples/basic/` | The samples, in Japanese: the pages of astro-sdk's sample site that use the core elements. |
+
+## Use
+
+```sh
+npm install @mapconductor/docusaurus-sdk @mapconductor/docusaurus-for-maplibre
+```
+
+```js
+// docusaurus.config.js
+import mapconductorRemark from '@mapconductor/docusaurus-sdk/remark';
+
+export default {
+  plugins: ['@mapconductor/docusaurus-sdk'],
+  presets: [['classic', { docs: { remarkPlugins: [mapconductorRemark] } }]],
+};
+```
+
+The remark plugin finds installed provider packages through their package.json field `"mapconductor": { "docusaurus": "./dsl" }`. A page imports only the map views it uses.
+
+## How a block is built
+
+1. At build time, the remark plugin compiles each block with js-map-dsl. It is parsed, and every name in every branch is checked, so a mistake stops the build with its file and line. Then it is evaluated once.
+2. The block is replaced by:
+   - an import of the map view's React component (the provider's `client` module);
+   - `<MapConductorMap>`, which carries the program, the map view's params, and each bubble's HTML. The HTML is rendered here, with only the HTML GitHub shows.
+3. In the browser, `<MapConductorMap>` runs the same evaluation:
+   - `var`, `if` and handlers;
+   - the elements become react-sdk states (`<Marker state>`, …);
+   - `{{ var.path }}` in a bubble is filled in;
+   - `ResetButton` puts the vars and the camera back.
+
+Not yet:
+- **Extension elements:** GeoJSON, KML, heatmap, clustering, PMTiles, GeoPackage, vector tiles.
+- **Providers:** only MapLibre for now.
+- **Files relative to the document:** use URLs, or paths the site serves from `static/` (`/img/pin.png`).
+- **`baseUrl`:** a site served under a `baseUrl` other than `/` is not handled for such paths.
+
+## Develop
+
+```sh
+git submodule update --init
+npm install
+npm run build:packages
+npm run start --workspace @mapconductor/example-docusaurus-basic   # dev server
+npm run build --workspace @mapconductor/example-docusaurus-basic && npx --workspace @mapconductor/example-docusaurus-basic docusaurus serve --port 3210
+BASE=http://localhost:3210 node examples/basic/scripts/smoke-samples.mjs <screenshot dir>
+```
