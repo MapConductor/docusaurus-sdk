@@ -30,7 +30,7 @@ MapLibreMapView {
             content {
                 ### Golden Gate Park
 
-                <img src="/img/golden-gate-park.png" width="140" alt="Golden Gate Park">
+                <img src="/img/golden-gate-park.png" height="88" alt="Golden Gate Park">
 
                 東西 5 km の都市公園。美術館や植物園があります。
 
@@ -47,4 +47,4 @@ MapLibreMapView {
 ## 書ける HTML
 
 本文に HTML を書くこともできますが、GitHub の README で表示されるタグだけが通ります（`<br>`、`<kbd>`、`<details>` など）。
-`style` や `onclick` などの属性、`<script>` は消えます。上の画像は `<img width="140">` で大きさを決めています。画像はサイトの `static/` に置き、`/img/golden-gate-park.svg` のように書いています。
+`style` や `onclick` などの属性、`<script>` は消えます。上の画像は `<img height="88">` で大きさを決めています。画像はサイトの `static/` に置き、`/img/golden-gate-park.png` のように書いています。

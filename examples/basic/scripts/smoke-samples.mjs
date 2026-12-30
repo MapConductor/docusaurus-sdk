@@ -97,7 +97,7 @@ for (const id of PAGES) {
     const b = document.querySelector('.mc-info-bubble-content');
     return b ? { img: b.querySelector('img')?.getAttribute('src'), h: !!b.querySelector('h3,h2,h4'), script: !!b.querySelector('script') } : null;
   });
-  ok('info-bubble-rich: heading and image in the bubble, no script', html?.img === '/img/golden-gate-park.svg' && html.h && !html.script, html);
+  ok('info-bubble-rich: heading and image in the bubble, no script', html?.img === '/img/golden-gate-park.png' && html.h && !html.script, html);
   await page.close();
 }
 
