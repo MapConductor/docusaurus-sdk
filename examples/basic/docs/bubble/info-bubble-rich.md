@@ -7,11 +7,11 @@ sidebar_position: 2
 # 吹き出しに Markdown を書く
 
 吹き出しの `content { … }` の中は Markdown です。見出し、強調、リスト、リンク、画像が使えます。
-画像はサイトの `static/` に置き、`/img/duck.png` のようにサイトのパスで書きます（Markdown からの相対パスはまだ使えません）。
+画像はサイトの `static/` に置き、`/img/golden-gate-park.png` のようにサイトのパスで書きます（Markdown からの相対パスは使えません）。
 
 ```mapconductor show-code
 MapLibreMapView {
-    cameraPosition = MapCameraPosition(position = (37.7934, -122.4862), zoom = 13)
+    cameraPosition = MapCameraPosition(position = (37.7950, -122.4700), zoom = 13)
 
     var selected = "golden-gate-park"
 
@@ -30,7 +30,7 @@ MapLibreMapView {
             content {
                 ### Golden Gate Park
 
-                <img src="/img/duck.png" width="56" alt="公園の池にいるカモ">
+                <img src="/img/golden-gate-park.png" width="140" alt="Golden Gate Park">
 
                 東西 5 km の都市公園。美術館や植物園があります。
 
@@ -47,4 +47,4 @@ MapLibreMapView {
 ## 書ける HTML
 
 本文に HTML を書くこともできますが、GitHub の README で表示されるタグだけが通ります（`<br>`、`<kbd>`、`<details>` など）。
-`style` や `onclick` などの属性、`<script>` は消えます。上の画像は `<img width="56">` で小さくしています。画像はサイトの `static/` に置き、`/img/duck.png` のように書いています。
+`style` や `onclick` などの属性、`<script>` は消えます。上の画像は `<img width="140">` で大きさを決めています。画像はサイトの `static/` に置き、`/img/golden-gate-park.svg` のように書いています。
