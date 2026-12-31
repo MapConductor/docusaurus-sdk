@@ -10,10 +10,13 @@
     "docusaurus-kml/",
     "docusaurus-heatmap/",
     "docusaurus-marker-clustering/",
+    "docusaurus-pmtiles/",
+    "docusaurus-geopackage/",
+    "docusaurus-vectortile/",
     "examples/*"
   ],
   "scripts": {
-    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre --workspace @mapconductor/docusaurus-geojson --workspace @mapconductor/docusaurus-kml --workspace @mapconductor/docusaurus-heatmap --workspace @mapconductor/docusaurus-marker-clustering",
+    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre --workspace @mapconductor/docusaurus-geojson --workspace @mapconductor/docusaurus-kml --workspace @mapconductor/docusaurus-heatmap --workspace @mapconductor/docusaurus-marker-clustering --workspace @mapconductor/docusaurus-pmtiles --workspace @mapconductor/docusaurus-geopackage --workspace @mapconductor/docusaurus-vectortile",
     "build": "npm run build:packages && npm run build --workspace @mapconductor/example-docusaurus-basic",
     "start": "npm run build:packages && npm run start --workspace @mapconductor/example-docusaurus-basic",
     "test": "npm test --workspaces --if-present"

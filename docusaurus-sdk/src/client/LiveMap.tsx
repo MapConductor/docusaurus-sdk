@@ -138,6 +138,7 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
   const warned = useRef(new Set<string>());
   // Data layers' map-click hit tests, by element key (the topmost tries first).
   const clickTargets = useRef(new Map<string, (point: GeoPoint, zoom: number | undefined) => boolean>());
+  const clickObservers = useRef(new Map<string, (point: GeoPoint, zoom: number | undefined) => void>());
   const order: string[] = [];
   /** An extension element's events: what the SDK hands over, as Android's handler takes it. */
   const eventsOf = (item: Rendered): ElementRendererProps['events'] => {
@@ -172,6 +173,12 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
               clickTargets.current.set(item.key, test);
               return () => {
                 if (clickTargets.current.get(item.key) === test) clickTargets.current.delete(item.key);
+              };
+            }}
+            addMapClickObserver={(observer) => {
+              clickObservers.current.set(item.key, observer);
+              return () => {
+                if (clickObservers.current.get(item.key) === observer) clickObservers.current.delete(item.key);
               };
             }}
             items={item.children.map((c) => ({ name: c.name, key: c.key, params: c.params }))}
@@ -220,6 +227,7 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
       if (clickTargets.current.get(key)?.(point, zoom)) return;
     }
     blockMapClick?.(point);
+    for (const key of order) clickObservers.current.get(key)?.(point, zoom);
   };
 
   return (
