@@ -190,6 +190,31 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
   await page.close();
 }
 
+// Heatmap: the 120 points of one HeatmapPoints are drawn (the heatmap's red is on the map).
+{
+  const { page } = await open('/extension/heatmap');
+  await toView(page, 0);
+  await page.waitForTimeout(4000);
+  const shot = (await page.locator('.mapconductor-map').first().screenshot()).toString('base64');
+  const red = await page.evaluate(async (shot) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${shot}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, img.width, img.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 200 && data[i + 1] < 80 && data[i + 2] < 80) n++;
+    return n;
+  }, shot);
+  ok('heatmap: the points of HeatmapPoints are drawn', red > 2000, red);
+  await page.screenshot({ path: `${out}/heatmap.png` });
+  await page.close();
+}
+
 // Clustering with clusterIcons: the step images are on screen at the first render. With the
 // published js-sdk-core 0.5 an image that arrived while its marker was being added stayed blank
 // (some runs); the group waits for the images until js-sdk-core#77 is published.
