@@ -190,6 +190,40 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
   await page.close();
 }
 
+// Clustering with clusterIcons: the step images are on screen at the first render. With the
+// published js-sdk-core 0.5 an image that arrived while its marker was being added stayed blank
+// (some runs); the group waits for the images until js-sdk-core#77 is published.
+{
+  const { page } = await open('/extension/marker-cluster');
+  await toView(page, 0);
+  await page.waitForTimeout(4000);
+  const map = page.locator('.mapconductor-map').first();
+  const shot = (await map.screenshot()).toString('base64');
+  const fills = { small: [14, 165, 164], medium: [245, 158, 11], large: [225, 29, 72] };
+  const found = await page.evaluate(async ({ shot, fills }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${shot}`;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, img.width, img.height);
+    const counts = Object.fromEntries(Object.keys(fills).map((k) => [k, 0]));
+    for (let i = 0; i < data.length; i += 4) {
+      for (const [k, [r, g, b]] of Object.entries(fills)) {
+        if (Math.abs(data[i] - r) < 12 && Math.abs(data[i + 1] - g) < 12 && Math.abs(data[i + 2] - b) < 12) counts[k]++;
+      }
+    }
+    return counts;
+  }, { shot, fills });
+  // 8 and 22 markers at the first camera: the amber (8 or more) and the red (15 or more) images, filled.
+  ok('marker-cluster: the clusterIcons images are drawn at the first render', found.medium > 300 && found.large > 300, found);
+  await page.screenshot({ path: `${out}/marker-cluster.png` });
+  await page.close();
+}
+
 // Tiles drawn in the browser (PMTiles, GeoPackage, vector tiles): served through the tile service worker.
 const tilesServed = (page) => page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('/__tiles/')).length);
 
