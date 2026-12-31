@@ -9,6 +9,10 @@ sidebar_position: 6
 `@mapconductor/docusaurus-marker-clustering` を入れると、`MarkerClusterGroup` が使えます。
 中に書いた `Marker` が、画面の上で近いものどうしまとめられます。まとまりを押すとズームします。
 
+まとまりのアイコンは `clusterIcons` で決められます。`ClusterIcon(minCount, icon)` を並べると、
+マーカーの数が `minCount` 以上で一番大きいものの `icon` が使われ、数がラベルとして重なります。
+ここでは 3 件・8 件・15 件を区切りに画像を変えています。
+
 ```sh
 npm install @mapconductor/docusaurus-marker-clustering
 ```
@@ -22,6 +26,11 @@ MapLibreMapView {
 
     MarkerClusterGroup {
         clusterRadiusPx = 60
+        clusterIcons = [
+            ClusterIcon(minCount = 3, icon = ImageIcon("/img/cluster-s.png", iconSize = 36.dp, anchor = Offset(0.5, 0.5), labelTextColor = Color.White)),
+            ClusterIcon(minCount = 8, icon = ImageIcon("/img/cluster-m.png", iconSize = 44.dp, anchor = Offset(0.5, 0.5), labelTextColor = Color.White)),
+            ClusterIcon(minCount = 15, icon = ImageIcon("/img/cluster-l.png", iconSize = 52.dp, anchor = Offset(0.5, 0.5), labelTextColor = Color.White)),
+        ]
         Marker { id = "po-1"; position = (35.680562, 139.769381) ; onClick { marker -> selected = marker } }
         Marker { id = "po-2"; position = (35.679849, 139.764766) ; onClick { marker -> selected = marker } }
         Marker { id = "po-3"; position = (35.683765, 139.765600) ; onClick { marker -> selected = marker } }

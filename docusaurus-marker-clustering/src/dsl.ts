@@ -26,6 +26,8 @@ export default {
         enableZoomAnimation: 'bool',
         enablePanAnimation: 'bool',
         zoomAnimationDurationMillis: 'int',
+        // The icon by the number of markers: Android's clusterIconProvider, as values.
+        clusterIcons: 'clusterIcons',
       },
       required: [],
       events: {},
