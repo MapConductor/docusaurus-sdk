@@ -49,6 +49,17 @@ export interface MapConductorRemarkOptions {
   elements?: Record<string, ElementDef>;
   /** The site's root (its package.json lists the packages). Default: the working directory. */
   siteDir?: string;
+  /**
+   * The values of the map views' `envParams` (API keys: `PUBLIC_GOOGLE_MAPS_API_KEY`, …).
+   * Default: the `PUBLIC_` variables of the build's environment. They are written into
+   * the page (the browser needs them), so only `PUBLIC_` ones are read.
+   */
+  env?: Record<string, string>;
+}
+
+/** The `PUBLIC_` variables of the build's environment. */
+function publicEnv(): Record<string, string> {
+  return Object.fromEntries(Object.entries(process.env).filter((e): e is [string, string] => e[0].startsWith('PUBLIC_') && !!e[1]));
 }
 
 interface Detected {
@@ -210,6 +221,7 @@ export default function mapconductorRemark(options: MapConductorRemarkOptions = 
         {
           mapViews,
           elements,
+          env: options.env ?? publicEnv(),
           // Files are URLs, or paths the site serves (static/): relative files are not resolved yet.
           resolveAsset: (file) => {
             if (/^(https?:)?\/\//i.test(file) || file.startsWith('/')) return file;

@@ -6,6 +6,19 @@
     "js-map-dsl/",
     "docusaurus-sdk/",
     "docusaurus-for-maplibre/",
+    "docusaurus-for-arcgis/",
+    "docusaurus-for-googlemaps/",
+    "docusaurus-for-mapbox/",
+    "docusaurus-for-here/",
+    "docusaurus-for-tomtom/",
+    "docusaurus-for-maptiler/",
+    "docusaurus-for-longdo/",
+    "docusaurus-for-azuremaps/",
+    "docusaurus-for-mapkit/",
+    "docusaurus-for-leaflet/",
+    "docusaurus-for-openlayers/",
+    "docusaurus-for-deckgl/",
+    "docusaurus-for-cesium/",
     "docusaurus-geojson/",
     "docusaurus-kml/",
     "docusaurus-heatmap/",
@@ -16,7 +29,7 @@
     "examples/*"
   ],
   "scripts": {
-    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre --workspace @mapconductor/docusaurus-geojson --workspace @mapconductor/docusaurus-kml --workspace @mapconductor/docusaurus-heatmap --workspace @mapconductor/docusaurus-marker-clustering --workspace @mapconductor/docusaurus-pmtiles --workspace @mapconductor/docusaurus-geopackage --workspace @mapconductor/docusaurus-vectortile",
+    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre --workspace @mapconductor/docusaurus-for-arcgis --workspace @mapconductor/docusaurus-for-googlemaps --workspace @mapconductor/docusaurus-for-mapbox --workspace @mapconductor/docusaurus-for-here --workspace @mapconductor/docusaurus-for-tomtom --workspace @mapconductor/docusaurus-for-maptiler --workspace @mapconductor/docusaurus-for-longdo --workspace @mapconductor/docusaurus-for-azuremaps --workspace @mapconductor/docusaurus-for-mapkit --workspace @mapconductor/docusaurus-for-leaflet --workspace @mapconductor/docusaurus-for-openlayers --workspace @mapconductor/docusaurus-for-deckgl --workspace @mapconductor/docusaurus-for-cesium --workspace @mapconductor/docusaurus-geojson --workspace @mapconductor/docusaurus-kml --workspace @mapconductor/docusaurus-heatmap --workspace @mapconductor/docusaurus-marker-clustering --workspace @mapconductor/docusaurus-pmtiles --workspace @mapconductor/docusaurus-geopackage --workspace @mapconductor/docusaurus-vectortile",
     "build": "npm run build:packages && npm run build --workspace @mapconductor/example-docusaurus-basic",
     "start": "npm run build:packages && npm run start --workspace @mapconductor/example-docusaurus-basic",
     "test": "npm test --workspaces --if-present"
