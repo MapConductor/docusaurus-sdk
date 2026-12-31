@@ -95,8 +95,9 @@ export const kinds: Record<string, Kind<any>> = {
         draggable: p.draggable ?? false,
         icon: iconOf(p.icon),
         animation: p.animation ?? null,
+        extra: p.extra ?? null,
       }),
-    sync: syncer<MarkerState>(['position', 'icon', 'animation', 'clickable', 'draggable', 'zIndex']),
+    sync: syncer<MarkerState>(['position', 'icon', 'animation', 'clickable', 'draggable', 'zIndex', 'extra']),
   } satisfies Kind<MarkerState>,
   Circle: {
     create: (p): CircleState =>

@@ -32,7 +32,7 @@ export default {
       required: [],
       events: {},
       liveParams: false,
-      children: ['Marker'],
+      children: ['Marker', 'Markers'],
       mapScope: true,
     },
   },
