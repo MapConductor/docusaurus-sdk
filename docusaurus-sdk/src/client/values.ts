@@ -14,6 +14,23 @@ export function cameraValue(c: MapCameraPosition): Value {
   return { k: 'obj', name: 'MapCameraPosition', args: { position: geoValue(c.position), zoom: c.zoom, bearing: c.bearing, tilt: c.tilt } };
 }
 
+/**
+ * A feature a data layer's onClick hands over (GeoJSON, KML): `feature.id` and
+ * `feature.properties.<name>` (its text, number and true/false properties).
+ */
+export function featureValue(
+  feature: { id?: string | number | null; sourceLayer?: string; properties?: Readonly<Record<string, unknown>> } | null,
+): Value {
+  if (!feature) return null;
+  const properties: Record<string, Value> = {};
+  for (const [name, v] of Object.entries(feature.properties ?? {})) {
+    if (v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) properties[name] = v;
+  }
+  const args: Record<string, Value> = { id: feature.id ?? null, properties: { k: 'obj', name: 'Feature.properties', args: properties } };
+  if (feature.sourceLayer !== undefined) args.sourceLayer = feature.sourceLayer;
+  return { k: 'obj', name: 'Feature', args };
+}
+
 /** A property of a state, as a DSL value. */
 export function fromJs(js: unknown, type: ValueType | undefined): Value {
   if (js === null || js === undefined) return null;

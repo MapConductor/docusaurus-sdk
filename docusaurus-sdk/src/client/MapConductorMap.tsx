@@ -1,12 +1,14 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import type { MapViewRendererProps } from './types';
+import type { ElementRendererProps, MapViewRendererProps } from './types';
 
 const LiveMap = lazy(() => import('./LiveMap'));
 
 export interface MapConductorMapProps {
   /** The map view's React component (the provider's `client` module, imported by the page). */
   view: ComponentType<MapViewRendererProps>;
+  /** The extension elements' React components, by element name (their packages' `client` modules, imported by the page). */
+  components?: Record<string, ComponentType<ElementRendererProps>>;
   mapId: string;
   /** JSON: the block's program, its bubbles' Markdown taken out. */
   program: string;

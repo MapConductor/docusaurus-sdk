@@ -143,6 +143,53 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
   await page.close();
 }
 
+// Extensions: the tile service worker (GeoJSON, KML and heatmap tiles) is served and controls the page.
+{
+  const { page } = await open('/extension/geojson-basic');
+  const sw = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    return { script: reg?.active?.scriptURL ?? reg?.installing?.scriptURL ?? null };
+  });
+  ok('extension: /tile-sw.js is the registered service worker', /\/tile-sw\.js$/.test(sw.script ?? ''), sw);
+  await page.close();
+}
+
+// Earthquakes: a point's bubble shows that quake ({{ quake.properties.mag }} …), another point changes it.
+{
+  const { page } = await open('/extension/geojson-earthquakes');
+  await toView(page, 0);
+  await page.waitForTimeout(2500);
+  await click(page, 51.867, 176.888);
+  const first = await bubbles(page);
+  await click(page, 44.026, 147.608);
+  const second = await bubbles(page);
+  ok('geojson-earthquakes: the bubble shows the clicked quake, and the next one',
+    first.length === 1 && first[0].startsWith('マグニチュード 7.4') && second.length === 1 && second[0].startsWith('マグニチュード') && second[0] !== first[0],
+    { first, second });
+  await page.screenshot({ path: `${out}/earthquake-bubble.png` });
+  await page.close();
+}
+
+// KML: a point, the second polygon of a MultiGeometry, a route; an empty spot closes the bubble.
+{
+  const { page } = await open('/extension/kml-layer');
+  await toView(page, 0);
+  await page.waitForTimeout(2500);
+  await click(page, 34.9986, 135.7792);
+  const point = await bubbles(page);
+  ok('kml-layer: a point shows its name and ExtendedData in the bubble', point.length === 1 && point[0].startsWith('八坂の塔（法観寺）（見どころ）'), point);
+  await click(page, 34.9938, 135.7865);
+  const multi = await bubbles(page);
+  ok('kml-layer: the second polygon of a MultiGeometry is the same placemark', multi.length === 1 && multi[0].startsWith('清水寺（寺院（境内））'), multi);
+  await click(page, 35.0015, 135.7875);
+  ok('kml-layer: an empty spot closes the bubble', (await bubbles(page)).length === 0, await bubbles(page));
+  await click(page, 34.9976, 135.7804);
+  const route = await bubbles(page);
+  ok('kml-layer: a route (LineString) is hit too', route.length === 1 && route[0].startsWith('清水坂〜ねねの道（散策路）'), route);
+  await page.screenshot({ path: `${out}/kml-clicked.png` });
+  await page.close();
+}
+
 console.log(JSON.stringify(res, null, 2));
 await browser.close();
 process.exit(Object.values(res).every((v) => v === 'OK') ? 0 : 1);

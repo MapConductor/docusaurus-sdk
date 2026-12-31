@@ -6,10 +6,14 @@
     "js-map-dsl/",
     "docusaurus-sdk/",
     "docusaurus-for-maplibre/",
+    "docusaurus-geojson/",
+    "docusaurus-kml/",
+    "docusaurus-heatmap/",
+    "docusaurus-marker-clustering/",
     "examples/*"
   ],
   "scripts": {
-    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre",
+    "build:packages": "npm run build --workspace @mapconductor/js-map-dsl --workspace @mapconductor/docusaurus-sdk --workspace @mapconductor/docusaurus-for-maplibre --workspace @mapconductor/docusaurus-geojson --workspace @mapconductor/docusaurus-kml --workspace @mapconductor/docusaurus-heatmap --workspace @mapconductor/docusaurus-marker-clustering",
     "build": "npm run build:packages && npm run build --workspace @mapconductor/example-docusaurus-basic",
     "start": "npm run build:packages && npm run start --workspace @mapconductor/example-docusaurus-basic",
     "test": "npm test --workspaces --if-present"

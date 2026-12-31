@@ -7,4 +7,4 @@
  * `"mapconductor": { "docusaurus": "./dsl" }`.
  */
 export type { DslModule, ElementDef, EventArg, MapViewDefinition, ValueType } from '@mapconductor/js-map-dsl';
-export type { MapViewRendererProps } from './client/types';
+export type { MapViewRendererProps, ElementRendererProps } from './client/types';
