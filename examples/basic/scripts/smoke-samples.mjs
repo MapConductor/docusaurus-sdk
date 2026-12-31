@@ -98,6 +98,12 @@ for (const id of PAGES) {
   const { page } = await open('/bubble/info-bubble-multiple');
   await toView(page, 0);
   const first = await bubbles(page);
+  // The bubbles stack as their markers: Coit Tower's marker (further south) is in front of
+  // Pier 39's, so its bubble is drawn after it (on top where they overlap), though Pier 39 is
+  // written last. They share one layer, so the order in the DOM is the order they are drawn in.
+  const stack = await bubbles(page);
+  ok('info-bubble-multiple: the bubbles stack as their markers (Coit Tower over Pier 39)',
+    stack.findIndex((t) => t.startsWith('Pier 39')) < stack.findIndex((t) => t.startsWith('Coit Tower')), stack);
   await click(page, 37.75, -122.45);
   ok('info-bubble-multiple: three open at first, a map click closes all', first.length === 3 && (await bubbles(page)).length === 0, first);
   await page.close();

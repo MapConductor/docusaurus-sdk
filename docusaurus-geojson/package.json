@@ -29,8 +29,8 @@
     "@mapconductor/react-geojson": "^0.6.0"
   },
   "peerDependencies": {
-    "@mapconductor/js-sdk-core": "^0.5.1",
-    "@mapconductor/js-sdk-react": "^0.6.0",
+    "@mapconductor/js-sdk-core": "^0.5.2",
+    "@mapconductor/js-sdk-react": "^0.6.1",
     "react": ">=18.0.0"
   },
   "devDependencies": {
