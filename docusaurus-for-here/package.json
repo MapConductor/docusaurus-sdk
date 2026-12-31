@@ -26,10 +26,10 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@mapconductor/docusaurus-sdk": "^0.1.0",
-    "@mapconductor/react-for-here": "^0.6.0"
+    "@mapconductor/react-for-here": "^0.6.1"
   },
   "peerDependencies": {
-    "@mapconductor/js-sdk-core": "^0.5.1",
+    "@mapconductor/js-sdk-core": "^0.5.2",
     "react": ">=18.0.0"
   },
   "devDependencies": {
