@@ -44,9 +44,13 @@ export default function mapconductorPlugin(context: LoadContext): Plugin {
       return fileURLToPath(new URL('./theme', import.meta.url));
     },
     configureWebpack(_config, isServer) {
-      if (isServer) return {};
+      // Map SDKs that are ES modules import each other's files without the
+      // extension (`@arcgis/core/Basemap`), as their bundlers allow: so does this build.
+      const module = { rules: [{ test: /\.m?js$/, resolve: { fullySpecified: false } }] };
+      if (isServer) return { module } as never;
       const name = '@mapconductor/docusaurus-sdk:tile-sw';
       return {
+        module,
         plugins: [
           {
             apply(compiler: WebpackCompiler) {

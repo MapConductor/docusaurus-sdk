@@ -1,6 +1,12 @@
 // @ts-check
 import { themes as prismThemes } from 'prism-react-renderer';
+import { existsSync } from 'node:fs';
 import mapconductorRemark from '@mapconductor/docusaurus-sdk/remark';
+
+// The providers' API keys (PUBLIC_GOOGLE_MAPS_API_KEY, …; see .env.example) for the
+// blocks' map views. .env is not committed.
+const envFile = new URL('.env', import.meta.url);
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 /** @type {import('@docusaurus/types').Config} */
 const config = {

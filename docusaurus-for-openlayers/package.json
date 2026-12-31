@@ -1,0 +1,46 @@
+{
+  "name": "@mapconductor/docusaurus-for-openlayers",
+  "version": "0.1.0",
+  "description": "OpenLayers map views for MapConductor's Docusaurus SDK",
+  "type": "module",
+  "exports": {
+    "./dsl": {
+      "types": "./dist/dsl.d.ts",
+      "default": "./dist/dsl.js"
+    },
+    "./view": {
+      "types": "./dist/view.d.ts",
+      "default": "./dist/view.js"
+    }
+  },
+  "mapconductor": {
+    "docusaurus": "./dsl"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "author": "MapConductor",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@mapconductor/docusaurus-sdk": "^0.1.0",
+    "@mapconductor/react-for-openlayers": "^0.6.0"
+  },
+  "peerDependencies": {
+    "@mapconductor/js-sdk-core": "^0.5.1",
+    "react": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "maps",
+    "openlayers",
+    "docusaurus",
+    "mapconductor"
+  ]
+}

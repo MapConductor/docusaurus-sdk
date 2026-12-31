@@ -15,6 +15,7 @@ MapLibreMapView {
 |---|---|
 | `docusaurus-sdk/` (`@mapconductor/docusaurus-sdk`) | The Docusaurus plugin (MDX components), the remark plugin (`/remark`), and the live map: the block's interpreter drawn with `@mapconductor/js-sdk-react`. |
 | `docusaurus-for-maplibre/` (`@mapconductor/docusaurus-for-maplibre`) | `MapLibreMapView` / `MapLibreMapView2D`, using `@mapconductor/react-for-maplibre`. |
+| `docusaurus-for-arcgis/`, `-googlemaps/`, `-mapbox/`, `-here/`, `-tomtom/`, `-maptiler/`, `-longdo/`, `-azuremaps/`, `-mapkit/`, `-leaflet/`, `-openlayers/`, `-deckgl/`, `-cesium/` | The other providers' map views (`ArcGISMapView`, `GoogleMapView`, `MapboxMapView`, `HereMapView`, …), using `@mapconductor/react-for-<provider>`. Names and design namespaces are Android's where Android has the provider (`MapboxMapDesign`, `TomTomMapDesign`). The map SDK is loaded with the map, not with the page. |
 | `docusaurus-geojson/`, `docusaurus-kml/` | `GeoJSONLayer` / `KMLLayer`: react-geojson / react-kml. Each fetches its `source` and hit-tests map clicks for its `onClick`. |
 | `docusaurus-heatmap/` | `HeatmapOverlay { HeatmapPoint { … } }`: react-heatmap. |
 | `docusaurus-marker-clustering/` | `MarkerClusterGroup { Marker { … } }`: react-marker-clustering. The markers inside are drawn by docusaurus-sdk. |
@@ -41,6 +42,13 @@ export default {
 
 The remark plugin finds installed provider and extension packages through their package.json field `"mapconductor": { "docusaurus": "./dsl" }`. A page imports only the map views and extension elements it uses.
 
+API keys are not written in the Markdown. A map view reads its key from the build's environment: `PUBLIC_GOOGLE_MAPS_API_KEY`, `PUBLIC_MAPBOX_ACCESS_TOKEN`, … (see `examples/basic/.env.example`; the example loads `.env`). Only `PUBLIC_` variables are read, because they are written into the pages. Use keys restricted to the site's domain.
+
+Notes on a few providers:
+- **HERE:** HERE Maps API for JavaScript is loaded from HERE's CDN.
+- **Cesium:** its workers and assets come from Cesium's CDN (the installed release), unless the site sets `window.CESIUM_BASE_URL`.
+- **MapTiler and TomTom:** they register the worker of the installed maplibre-gl.
+
 The plugin also serves js-sdk-core's tile service worker at `/tile-sw.js`, which serves the layers drawn as raster tiles in the browser (GeoJSON, KML, heatmap, PMTiles, GeoPackage, vector tiles).
 
 ## How a block is built
@@ -56,7 +64,6 @@ The plugin also serves js-sdk-core's tile service worker at `/tile-sw.js`, which
    - `ResetButton` puts the vars and the camera back.
 
 Not yet:
-- **Providers:** only MapLibre for now.
 - **Files relative to the document:** use URLs, or paths the site serves from `static/` (`/img/pin.png`).
 - **`baseUrl`:** a site served under a `baseUrl` other than `/` is not handled for such paths.
 
