@@ -25,6 +25,8 @@ import {
   DSL_LANG,
   codeOf,
   compileBlock,
+  forEachElement,
+  ELEMENTS,
   insertValues,
   sanitizeMarkdown,
   showsCode,
@@ -133,6 +135,42 @@ function importNode(local: string, source: string): MdNode {
 
 const stringAttr = (name: string, value: string) => ({ type: 'mdxJsxAttribute', name, value });
 
+/** `name={{ GeoJSONLayer: __mcEl0, … }}`: the extension elements' components. */
+function objectAttr(name: string, entries: [string, string][]) {
+  const text = `{${entries.map(([k, v]) => `${k}: ${v}`).join(', ')}}`;
+  return {
+    type: 'mdxJsxAttribute',
+    name,
+    value: {
+      type: 'mdxJsxAttributeValueExpression',
+      value: text,
+      data: {
+        estree: {
+          type: 'Program',
+          sourceType: 'module',
+          body: [
+            {
+              type: 'ExpressionStatement',
+              expression: {
+                type: 'ObjectExpression',
+                properties: entries.map(([k, v]) => ({
+                  type: 'Property',
+                  key: { type: 'Identifier', name: k },
+                  value: { type: 'Identifier', name: v },
+                  kind: 'init',
+                  computed: false,
+                  method: false,
+                  shorthand: false,
+                })),
+              },
+            },
+          ],
+        },
+      },
+    },
+  };
+}
+
 function identifierAttr(name: string, identifier: string) {
   return {
     type: 'mdxJsxAttribute',
@@ -181,11 +219,24 @@ export default function mapconductorRemark(options: MapConductorRemarkOptions = 
           },
         },
       );
-      let view = imports.get(block.mapView.client);
-      if (!view) {
-        view = `__mcView${imports.size}`;
-        imports.set(block.mapView.client, view);
-      }
+      const importOf = (source: string, prefix: string) => {
+        let local = imports.get(source);
+        if (!local) {
+          local = `${prefix}${imports.size}`;
+          imports.set(source, local);
+        }
+        return local;
+      };
+      const view = importOf(block.mapView.client, '__mcView');
+      // The extension elements the block uses, in every branch: their definitions
+      // (for the interpreter) and the components that draw them (those with a client).
+      const used: Record<string, ElementDef> = {};
+      forEachElement(block.program.root.children, (n) => {
+        if (!(n.name in ELEMENTS) && elements[n.name]) used[n.name] = elements[n.name]!;
+      });
+      const components = Object.entries(used)
+        .filter(([, def]) => def.client)
+        .map(([name, def]): [string, string] => [name, importOf(def.client!, '__mcEl')]);
       // The program for the browser (bubbles' Markdown taken out): also for a block
       // without vars, so that the browser draws the elements with the same code.
       const program =
@@ -202,7 +253,8 @@ export default function mapconductorRemark(options: MapConductorRemarkOptions = 
           stringAttr('program', JSON.stringify(program)),
           stringAttr('initial', JSON.stringify(block.mapParams)),
           stringAttr('bubbles', JSON.stringify(bubbles)),
-          stringAttr('elements', JSON.stringify(block.extensionElements)),
+          stringAttr('elements', JSON.stringify(used)),
+          ...(components.length ? [objectAttr('components', components)] : []),
         ],
         children: [],
       };

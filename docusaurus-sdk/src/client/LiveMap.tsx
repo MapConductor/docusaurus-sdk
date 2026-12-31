@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import { Circle, GroundImage, InfoBubble, Marker, Polygon, Polyline, RasterLayer, Rectangle } from '@mapconductor/js-sdk-react';
-import { createMapCameraPosition, type MapCameraPosition, type MapDesignTypeInterface, type MapViewStateInterface } from '@mapconductor/js-sdk-core';
+import { createMapCameraPosition, type GeoPoint, type MapCameraPosition, type MapDesignTypeInterface, type MapViewStateInterface } from '@mapconductor/js-sdk-core';
 import {
   ELEMENTS,
   MAP_VIEW_EVENTS,
@@ -17,7 +17,8 @@ import {
 } from '@mapconductor/js-map-dsl';
 import type { MapConductorMapProps } from './MapConductorMap';
 import { kinds, point } from './states';
-import { cameraValue, fromJs, geoValue, toJs } from './values';
+import { cameraValue, featureValue, fromJs, geoValue, toJs } from './values';
+import type { ElementRendererProps } from './types';
 
 type AnyState = MapViewStateInterface<MapDesignTypeInterface<unknown>>;
 type Json = Record<string, any>;
@@ -41,7 +42,7 @@ const RESET_CAMERA_MS = 600;
  * that changes a var renders again; every render gives every element the
  * block's params again, so what the block says wins (as on Android).
  */
-export default function LiveMap({ view: View, mapId, program: programJson, initial: initialJson, bubbles: bubblesJson, elements: elementsJson }: MapConductorMapProps) {
+export default function LiveMap({ view: View, components = {}, mapId, program: programJson, initial: initialJson, bubbles: bubblesJson, elements: elementsJson }: MapConductorMapProps) {
   const program = useMemo(() => JSON.parse(programJson) as Program, [programJson]);
   const initial = useMemo(() => JSON.parse(initialJson) as Record<string, any>, [initialJson]);
   const bubbles = useMemo(() => JSON.parse(bubblesJson) as Record<string, string>, [bubblesJson]);
@@ -135,23 +136,62 @@ export default function LiveMap({ view: View, mapId, program: programJson, initi
   };
 
   const warned = useRef(new Set<string>());
-  const place = (items: Rendered[]) => {
+  // Data layers' map-click hit tests, by element key (the topmost tries first).
+  const clickTargets = useRef(new Map<string, (point: GeoPoint, zoom: number | undefined) => boolean>());
+  const order: string[] = [];
+  /** An extension element's events: what the SDK hands over, as Android's handler takes it. */
+  const eventsOf = (item: Rendered): ElementRendererProps['events'] => {
+    const defs = ctx.elements?.[item.name]?.events ?? {};
+    const out: ElementRendererProps['events'] = {};
+    for (const event of item.events) {
+      out[event.name] =
+        defs[event.name] === 'feature'
+          ? (feature: Parameters<typeof featureValue>[0], position: GeoPoint) => fire(event, [featureValue(feature), geoValue(position)])
+          : () => fire(event, undefined);
+    }
+    return out;
+  };
+  const place = (items: Rendered[], into: ReactNode[], inGroup: string | null = null) => {
     for (const item of items) {
       if (item.name === 'InfoBubble') continue;
       if (item.name === 'ResetButton') {
         buttons.push(<ResetButton key={item.key} position={item.params.position as string | undefined} label={item.params.label as string | undefined} onReset={reset} />);
         continue;
       }
+      const Component = components[item.name] as ComponentType<ElementRendererProps> | undefined;
+      if (Component) {
+        order.push(item.key);
+        const inside: ReactNode[] = [];
+        place(item.children, inside, item.name);
+        into.push(
+          <Component
+            key={item.key}
+            params={item.params}
+            events={eventsOf(item)}
+            addMapClickTarget={(test) => {
+              clickTargets.current.set(item.key, test);
+              return () => {
+                if (clickTargets.current.get(item.key) === test) clickTargets.current.delete(item.key);
+              };
+            }}
+            items={item.children.map((c) => ({ name: c.name, key: c.key, params: c.params }))}
+          >
+            {inside}
+          </Component>,
+        );
+        continue;
+      }
       const state = stateOf(item);
       const render = COMPONENTS[item.name];
-      if (state && render) overlays.push(render(state, item.key));
-      else if (!warned.current.has(item.name)) {
+      if (state && render) into.push(render(state, item.key));
+      // A group's own children (a heatmap's points) are drawn by the group.
+      else if (!inGroup && !warned.current.has(item.name)) {
         warned.current.add(item.name);
-        console.warn(`MapConductor: ${item.name} is not drawn by docusaurus-sdk yet`);
+        console.warn(`MapConductor: ${item.name} is not drawn by docusaurus-sdk yet (is its package installed?)`);
       }
     }
   };
-  place(items);
+  place(items, overlays);
   // Bubbles after the overlays, so that a bubble finds the marker it is anchored to.
   for (const item of items) {
     if (item.name !== 'InfoBubble') continue;
@@ -171,12 +211,23 @@ export default function LiveMap({ view: View, mapId, program: programJson, initi
       fire(event, arg === 'point' ? geoValue(js as never) : arg === 'camera' ? cameraValue(js as MapCameraPosition) : undefined);
   };
 
+  // A map click: the data layers first, topmost first (Android: layerState.processClick
+  // from onMapClick); the block's onMapClick only when none took it.
+  const blockMapClick = handler('onMapClick');
+  const onMapClick = (point: GeoPoint) => {
+    const zoom = mapState.current?.cameraPosition.zoom;
+    for (const key of [...order].reverse()) {
+      if (clickTargets.current.get(key)?.(point, zoom)) return;
+    }
+    blockMapClick?.(point);
+  };
+
   return (
     <div ref={frame} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <View
         initial={initial}
         onState={onState}
-        onMapClick={handler('onMapClick')}
+        onMapClick={onMapClick}
         onMapLongClick={handler('onMapLongClick')}
         onCameraMoveStart={handler('onCameraMoveStart')}
         onCameraMoveEnd={handler('onCameraMoveEnd')}

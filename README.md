@@ -15,6 +15,9 @@ MapLibreMapView {
 |---|---|
 | `docusaurus-sdk/` (`@mapconductor/docusaurus-sdk`) | The Docusaurus plugin (MDX components), the remark plugin (`/remark`), and the live map: the block's interpreter drawn with `@mapconductor/js-sdk-react`. |
 | `docusaurus-for-maplibre/` (`@mapconductor/docusaurus-for-maplibre`) | `MapLibreMapView` / `MapLibreMapView2D`, using `@mapconductor/react-for-maplibre`. |
+| `docusaurus-geojson/`, `docusaurus-kml/` | `GeoJSONLayer` / `KMLLayer`: react-geojson / react-kml. Each fetches its `source` and hit-tests map clicks for its `onClick`. |
+| `docusaurus-heatmap/` | `HeatmapOverlay { HeatmapPoint { … } }`: react-heatmap. |
+| `docusaurus-marker-clustering/` | `MarkerClusterGroup { Marker { … } }`: react-marker-clustering. The markers inside are drawn by docusaurus-sdk. |
 | `js-map-dsl/` (submodule) | `@mapconductor/js-map-dsl`, the language itself, shared with astro-sdk: parser, elements, build-time check, evaluation, bubble Markdown. |
 | `examples/basic/` | The samples, in Japanese: the pages of astro-sdk's sample site that use the core elements. |
 
@@ -34,7 +37,9 @@ export default {
 };
 ```
 
-The remark plugin finds installed provider packages through their package.json field `"mapconductor": { "docusaurus": "./dsl" }`. A page imports only the map views it uses.
+The remark plugin finds installed provider and extension packages through their package.json field `"mapconductor": { "docusaurus": "./dsl" }`. A page imports only the map views and extension elements it uses.
+
+The plugin also serves js-sdk-core's tile service worker at `/tile-sw.js`, which serves the layers drawn as raster tiles in the browser (GeoJSON, KML, heatmap).
 
 ## How a block is built
 
@@ -49,7 +54,7 @@ The remark plugin finds installed provider packages through their package.json f
    - `ResetButton` puts the vars and the camera back.
 
 Not yet:
-- **Extension elements:** GeoJSON, KML, heatmap, clustering, PMTiles, GeoPackage, vector tiles.
+- **Extension elements:** PMTiles, GeoPackage and vector tiles. GeoJSON, KML, heatmap and clustering are supported.
 - **Providers:** only MapLibre for now.
 - **Files relative to the document:** use URLs, or paths the site serves from `static/` (`/img/pin.png`).
 - **`baseUrl`:** a site served under a `baseUrl` other than `/` is not handled for such paths.
