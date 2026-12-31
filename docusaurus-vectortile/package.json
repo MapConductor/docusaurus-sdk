@@ -1,0 +1,47 @@
+{
+  "name": "@mapconductor/docusaurus-vectortile",
+  "version": "0.1.0",
+  "description": "VectorTileLayer for MapConductor's Docusaurus SDK",
+  "type": "module",
+  "exports": {
+    "./dsl": {
+      "types": "./dist/dsl.d.ts",
+      "default": "./dist/dsl.js"
+    },
+    "./layer": {
+      "types": "./dist/layer.d.ts",
+      "default": "./dist/layer.js"
+    }
+  },
+  "mapconductor": {
+    "docusaurus": "./dsl"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "author": "MapConductor",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@mapconductor/docusaurus-sdk": "^0.1.0",
+    "@mapconductor/react-vectortile": "^0.6.0"
+  },
+  "peerDependencies": {
+    "@mapconductor/js-sdk-core": "^0.5.1",
+    "@mapconductor/js-sdk-react": "^0.6.0",
+    "react": ">=18.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "maps",
+    "docusaurus",
+    "mapconductor",
+    "vectortile"
+  ]
+}

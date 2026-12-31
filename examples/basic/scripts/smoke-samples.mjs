@@ -190,6 +190,49 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
   await page.close();
 }
 
+// Tiles drawn in the browser (PMTiles, GeoPackage, vector tiles): served through the tile service worker.
+const tilesServed = (page) => page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('/__tiles/')).length);
+
+{
+  const { page } = await open('/extension/pmtiles-raster');
+  await toView(page, 0);
+  await page.waitForTimeout(3000);
+  const n = await tilesServed(page);
+  ok('pmtiles-raster: the archive\'s tiles are drawn (served by the tile worker)', n > 0, n);
+  await page.close();
+}
+
+// GeoPackage: the tile table and the feature tables of one .gpkg, read in parts (HTTP Range); a feature click.
+{
+  const { page } = await open('/extension/geopackage');
+  const ranged = [];
+  page.on('response', (r) => { if (r.url().endsWith('.gpkg')) ranged.push(r.status()); });
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('.mapconductor-map')?.mapState?.getMapViewHolder(), null, { timeout: 30000 }).catch(() => {});
+  await toView(page, 0);
+  await page.waitForTimeout(5000);
+  const n = await tilesServed(page);
+  ok('geopackage: tiles of the tile table and the feature tables are drawn', n > 0, n);
+  ok('geopackage: the file is read in parts (206), not whole', ranged.length > 0 && ranged.every((s) => s === 206), ranged.slice(0, 10));
+  await page.screenshot({ path: `${out}/geopackage.png` });
+  await click(page, 35.6812, 139.7671);
+  await page.waitForTimeout(2000);
+  const picked = await bubbles(page);
+  ok('geopackage: a click on a feature shows its table and attributes', picked.length === 1 && /^(building|road|railway|waterarea|label)（id \d+）/.test(picked[0]), picked);
+  await page.screenshot({ path: `${out}/geopackage-click.png` });
+  await page.close();
+}
+
+{
+  const { page } = await open('/extension/vector-tile');
+  await toView(page, 0);
+  await page.waitForTimeout(5000);
+  const n = await tilesServed(page);
+  ok('vector-tile: the style is drawn (tiles served by the tile worker)', n > 0, n);
+  await page.screenshot({ path: `${out}/vector-tile.png` });
+  await page.close();
+}
+
 console.log(JSON.stringify(res, null, 2));
 await browser.close();
 process.exit(Object.values(res).every((v) => v === 'OK') ? 0 : 1);

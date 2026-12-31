@@ -40,6 +40,12 @@ export interface ElementRendererProps {
    * onMapClick only when no layer took the click. Returns the undo.
    */
   addMapClickTarget(test: (point: GeoPoint, zoom: number | undefined) => boolean): () => void;
+  /**
+   * A layer that reads map clicks itself, asynchronously (a vector tile layer's
+   * GeoPackage features): told of each click no data layer took, after the
+   * block's onMapClick (js-sdk-core's `addMapClickObserver`). Returns the undo.
+   */
+  addMapClickObserver(observer: (point: GeoPoint, zoom: number | undefined) => void): () => void;
   /** The core elements inside it, drawn (a cluster group's markers). */
   children?: ReactNode;
   /** The elements inside it, as the block evaluated them (a heatmap's points). */
