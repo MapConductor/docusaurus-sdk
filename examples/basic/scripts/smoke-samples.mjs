@@ -244,8 +244,19 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
     return counts;
   }, { shot, fills });
   // 8 and 22 markers at the first camera: the amber (8 or more) and the red (15 or more) images, filled.
+  // Tokyo at zoom 11 out of the 24526 post offices of the CSV file: the red (50 or more) and amber (10 or more) images, filled.
   ok('marker-cluster: the clusterIcons images are drawn at the first render', found.medium > 300 && found.large > 300, found);
   await page.screenshot({ path: `${out}/marker-cluster.png` });
+  // Close in on one post office of the file: its marker's click shows its row (extra) in the bubble.
+  await page.evaluate(() => {
+    const s = document.querySelector('.mapconductor-map').mapState;
+    s.moveCameraTo(s.cameraPosition.copy({ position: { latitude: 35.680562, longitude: 139.769381, altitude: 0 }, zoom: 19 }));
+  });
+  await page.waitForTimeout(3000);
+  await click(page, 35.680562, 139.769381, 0, -15);
+  const picked = await bubbles(page);
+  ok('marker-cluster: a marker of the CSV file shows its name and address', picked.length === 1 && picked[0].includes('八重洲地下街郵便局') && picked[0].includes('八重洲2-1'), picked);
+  await page.screenshot({ path: `${out}/marker-cluster-bubble.png` });
   await page.close();
 }
 

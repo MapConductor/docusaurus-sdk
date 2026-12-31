@@ -1,10 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import { Circle, GroundImage, InfoBubble, Marker, Polygon, Polyline, RasterLayer, Rectangle } from '@mapconductor/js-sdk-react';
-import { createMapCameraPosition, type GeoPoint, type MapCameraPosition, type MapDesignTypeInterface, type MapViewStateInterface } from '@mapconductor/js-sdk-core';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { Circle, GroundImage, InfoBubble, Marker, Markers, Polygon, Polyline, RasterLayer, Rectangle } from '@mapconductor/js-sdk-react';
+import {
+  createMapCameraPosition,
+  createMarkerState,
+  type GeoPoint,
+  type MapCameraPosition,
+  type MapDesignTypeInterface,
+  type MapViewStateInterface,
+  type MarkerState,
+} from '@mapconductor/js-sdk-core';
 import {
   ELEMENTS,
   MAP_VIEW_EVENTS,
   initVars,
+  parseMarkerData,
   renderChildren,
   runHandler,
   valueText,
@@ -16,7 +25,7 @@ import {
   type Value,
 } from '@mapconductor/js-map-dsl';
 import type { MapConductorMapProps } from './MapConductorMap';
-import { kinds, point } from './states';
+import { iconOf, kinds, point } from './states';
 import { cameraValue, featureValue, fromJs, geoValue, toJs } from './values';
 import type { ElementRendererProps } from './types';
 
@@ -135,6 +144,16 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
     return entry.state;
   };
 
+  // The markers of each `Markers { source }`, by element key: a bubble anchors to one by its id.
+  const loaded = useRef(new Map<string, Map<string, MarkerState>>());
+  const loadedMarker = (id: string): MarkerState | undefined => {
+    for (const byId of loaded.current.values()) {
+      const state = byId.get(id);
+      if (state) return state;
+    }
+    return undefined;
+  };
+
   const warned = useRef(new Set<string>());
   // Data layers' map-click hit tests, by element key (the topmost tries first).
   const clickTargets = useRef(new Map<string, (point: GeoPoint, zoom: number | undefined) => boolean>());
@@ -157,6 +176,26 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
       if (item.name === 'InfoBubble') continue;
       if (item.name === 'ResetButton') {
         buttons.push(<ResetButton key={item.key} position={item.params.position as string | undefined} label={item.params.label as string | undefined} onReset={reset} />);
+        continue;
+      }
+      if (item.name === 'Markers') {
+        // Each marker of the file hands its own state over (Marker's events).
+        const handlers: Json = {};
+        for (const event of item.events) {
+          handlers[event.name] = (s: { id: string }) => fire(event, { k: 'state', kind: 'Marker', id: s.id, ref: s });
+        }
+        into.push(
+          <SourceMarkers
+            key={item.key}
+            elementId={item.key}
+            params={item.params}
+            handlers={handlers}
+            onStates={(byId) => {
+              if (byId) loaded.current.set(item.key, byId);
+              else loaded.current.delete(item.key);
+            }}
+          />,
+        );
         continue;
       }
       const Component = components[item.name] as ComponentType<ElementRendererProps> | undefined;
@@ -203,7 +242,8 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
   for (const item of items) {
     if (item.name !== 'InfoBubble') continue;
     const content = <BubbleContent html={bubbles[item.nid] ?? ''} ctx={ctx} />;
-    const marker = typeof item.params.marker === 'string' ? states.current.get(item.params.marker)?.state : undefined;
+    const markerId = typeof item.params.marker === 'string' ? item.params.marker : null;
+    const marker = markerId === null ? undefined : (states.current.get(markerId)?.state ?? loadedMarker(markerId));
     if (marker) infoBubbles.push(<InfoBubble key={item.key} marker={marker as never}>{content}</InfoBubble>);
     else if (item.params.position) infoBubbles.push(<InfoBubble key={item.key} position={point(item.params.position as never)}>{content}</InfoBubble>);
   }
@@ -247,6 +287,71 @@ export default function LiveMap({ view: View, components = {}, mapId, program: p
       {buttons}
     </div>
   );
+}
+
+/**
+ * `Markers { source = "/data/x.csv" }`: react-sdk's `<Markers states>` of the
+ * file's markers (js-map-dsl's `parseMarkerData`), each with the block's
+ * params, its row as `extra`. The file is read again only when the params change.
+ */
+function SourceMarkers({
+  elementId,
+  params,
+  handlers,
+  onStates,
+}: {
+  elementId: string;
+  params: Record<string, unknown>;
+  handlers: Json;
+  onStates: (byId: Map<string, MarkerState> | null) => void;
+}) {
+  const key = JSON.stringify(params);
+  const [states, setStates] = useState<MarkerState[] | null>(null);
+  useEffect(() => {
+    const p = JSON.parse(key) as Json;
+    const source = String(p.source);
+    let live = true;
+    fetch(source)
+      .then((res) => {
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+        return res.text();
+      })
+      .then((text) => {
+        if (!live) return;
+        const { markers, skipped } = parseMarkerData(text, source);
+        if (skipped) console.warn(`MapConductor: ${source}: ${skipped} without a coordinate were left out`);
+        // One icon for all of them.
+        const icon = iconOf(p.icon);
+        const ids = new Set<string>();
+        setStates(
+          markers.map((m, i) => {
+            // The file's id when it has one (an InfoBubble can name it), else by the row.
+            const id = m.id !== null && !ids.has(m.id) ? m.id : `${elementId}-${i}`;
+            ids.add(id);
+            return createMarkerState({
+              id,
+              position: point(m.position),
+              icon,
+              zIndex: p.zIndex ?? null,
+              clickable: p.clickable ?? true,
+              draggable: p.draggable ?? false,
+              extra: m.extra as never,
+            });
+          }),
+        );
+      })
+      .catch((e) => console.error(`MapConductor: Markers ${elementId}: ${source}: ${e instanceof Error ? e.message : e}`));
+    return () => {
+      live = false;
+    };
+  }, [key, elementId]);
+  // The block's handlers of this render, on every marker.
+  if (states) for (const state of states) Object.assign(state, handlers);
+  useEffect(() => {
+    onStates(states ? new Map(states.map((s) => [s.id, s])) : null);
+    return () => onStates(null);
+  }, [states]);
+  return states ? <Markers states={states} /> : null;
 }
 
 /** A bubble's HTML (rendered at build time); its `{{ }}` spans get the vars' values now. */

@@ -4,7 +4,7 @@
  * state's property read in a handler or a bubble, a property a handler writes.
  */
 import { createGeoPoint, createGeoRectBounds, type GeoPoint, type MapCameraPosition } from '@mapconductor/js-sdk-core';
-import { MapDslError, toParam, type EvalContext, type Pos, type Value, type ValueType } from '@mapconductor/js-map-dsl';
+import { MapDslError, extraValue, toParam, type EvalContext, type Pos, type Value, type ValueType } from '@mapconductor/js-map-dsl';
 import { iconOf } from './states';
 
 export const geoValue = (p: { latitude: number; longitude: number; altitude?: number | null }): Value =>
@@ -44,6 +44,7 @@ export function fromJs(js: unknown, type: ValueType | undefined): Value {
     }
     case 'color': return { k: 'color', css: String(js) };
     case 'animation': return { k: 'enum', ns: 'MarkerAnimation', name: String(js) };
+    case 'extra': return extraValue(js);
     case 'string': case 'number': case 'int': case 'bool':
       return js as Value;
     default:
