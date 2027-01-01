@@ -1,0 +1,10 @@
+{
+  "title": {
+    "message": "MapConductor for Docusaurus",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "MapConductor",
+    "description": "The alt text of navbar logo"
+  }
+}

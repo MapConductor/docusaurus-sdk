@@ -22,7 +22,7 @@ MapLibreMapView {
 | `docusaurus-pmtiles/`, `docusaurus-geopackage/` | `PMTilesRasterLayer` / `GeoPackageRasterLayer`: react-pmtiles / react-geopackage. The archive is read a range at a time. |
 | `docusaurus-vectortile/` | `VectorTileLayer { style; onClick { feature, position -> … } }`: react-vectortile. The style's relative references are resolved from the style file. `onClick` hit-tests the style's GeoPackage features, after the block's `onMapClick`. |
 | `js-map-dsl/` (submodule) | `@mapconductor/js-map-dsl`, the language itself, shared with astro-sdk: parser, elements, build-time check, evaluation, bubble Markdown. |
-| `examples/basic/` | The samples, in Japanese: the pages of astro-sdk's sample site that use the core elements. |
+| `examples/basic/` | The samples, in Japanese, English, German, Latin American Spanish, Thai and Hindi: the pages of astro-sdk's sample site that use the core elements. |
 
 ## Use
 
