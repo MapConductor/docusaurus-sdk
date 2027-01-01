@@ -1,16 +1,32 @@
 // Every sample page (docs/<category>/<page>.md): its maps load without a
 // console error, each shows its code below it, and what pages do on a click.
 // Run against a running site: BASE=http://localhost:3210 node scripts/smoke-samples.mjs <screenshot dir>
-import { readdirSync } from 'node:fs';
+// LOCALE=en (de, es-419, th, hi) checks that language's pages (i18n/<locale>/) instead of Japanese.
+import { readFileSync, readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE ?? 'http://localhost:3210';
 const out = process.argv[2] ?? '.';
-const docs = new URL('../docs/', import.meta.url);
+const LOCALE = process.env.LOCALE ?? 'ja';
+const docs = new URL(LOCALE === 'ja' ? '../docs/' : `../i18n/${LOCALE}/docusaurus-plugin-content-docs/current/`, import.meta.url);
 const PAGES = readdirSync(docs, { withFileTypes: true })
   .filter((d) => d.isDirectory())
   .flatMap((d) => readdirSync(new URL(`${d.name}/`, docs)).filter((f) => f.endsWith('.md')).map((f) => `${d.name}/${f.slice(0, -3)}`));
-const urlOf = (page) => (page === 'start/hello-map' ? '/' : `/${page}`);
+const prefix = LOCALE === 'ja' ? '' : `/${LOCALE}`;
+const urlOf = (page) => `${prefix}${page === 'start/hello-map' ? '/' : `/${page}`}`;
+
+// The text the pages' bubbles and buttons show, read from the pages themselves
+// (a KML name is in the file: Japanese in <name>, English in name_en for the other languages).
+const md = (page) => readFileSync(new URL(`${page}.md`, docs), 'utf8');
+const TEXT = {
+  station: md('start/hello-map').match(/content \{\s*\*\*([^*]+)\*\*/)[1],
+  reset: md('start/reset-button').match(/ResetButton \{[^}]*label = "([^"]+)"/)[1],
+  bubbleOf: (page, marker) => md(page).match(new RegExp(`marker = "${marker}"\\s*content \\{ \\*\\*([^*]+)\\*\\*`))[1],
+  magnitude: md('extension/geojson-earthquakes').match(/\*\*([^*{]*)\{\{ quake\.properties\.mag/)[1],
+  kml: LOCALE === 'ja'
+    ? { point: '八坂の塔（法観寺）（見どころ）', multi: '清水寺（寺院（境内））', route: '清水坂〜ねねの道（散策路）' }
+    : { point: 'Yasaka Pagoda (Hokan-ji)', multi: 'Kiyomizu-dera', route: 'Kiyomizu-zaka to Nene-no-michi' },
+};
 
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const res = {};
@@ -85,17 +101,17 @@ for (const id of PAGES) {
 
 // hello-map: step 3's bubble on a marker click.
 {
-  const { page } = await open('/');
+  const { page } = await open(urlOf('start/hello-map'));
   await toView(page, 2);
   await click(page, 35.6812, 139.7671, 2, -15);
   const b = await bubbles(page);
-  ok('hello-map: the marker opens its bubble', b.some((t) => t.startsWith('東京駅')), b);
+  ok('hello-map: the marker opens its bubble', b.some((t) => t.startsWith(TEXT.station)), b);
   await page.close();
 }
 
 // Bubbles open at first; a map click closes them.
 {
-  const { page } = await open('/bubble/info-bubble-multiple');
+  const { page } = await open(`${prefix}/bubble/info-bubble-multiple`);
   await toView(page, 0);
   const first = await bubbles(page);
   // The bubbles stack as their markers: Coit Tower's marker (further south) is in front of
@@ -103,7 +119,8 @@ for (const id of PAGES) {
   // written last. They share one layer, so the order in the DOM is the order they are drawn in.
   const stack = await bubbles(page);
   ok('info-bubble-multiple: the bubbles stack as their markers (Coit Tower over Pier 39)',
-    stack.findIndex((t) => t.startsWith('Pier 39')) < stack.findIndex((t) => t.startsWith('Coit Tower')), stack);
+    stack.findIndex((t) => t.startsWith(TEXT.bubbleOf('bubble/info-bubble-multiple', 'pier-39')))
+      < stack.findIndex((t) => t.startsWith(TEXT.bubbleOf('bubble/info-bubble-multiple', 'coit-tower'))), stack);
   await click(page, 37.75, -122.45);
   ok('info-bubble-multiple: three open at first, a map click closes all', first.length === 3 && (await bubbles(page)).length === 0, first);
   await page.close();
@@ -111,7 +128,7 @@ for (const id of PAGES) {
 
 // A bubble's Markdown and HTML: GitHub's tags only, the image from static/.
 {
-  const { page } = await open('/bubble/info-bubble-rich');
+  const { page } = await open(`${prefix}/bubble/info-bubble-rich`);
   await toView(page, 0);
   const html = await page.evaluate(() => {
     const b = document.querySelector('.mc-info-bubble-content');
@@ -123,7 +140,7 @@ for (const id of PAGES) {
 
 // ResetButton: bubble opened, marker dragged, camera moved; the button puts all back.
 {
-  const { page } = await open('/start/reset-button');
+  const { page } = await open(`${prefix}/start/reset-button`);
   await toView(page, 0);
   await click(page, 35.6812, 139.7671, 0, -15);
   const opened = await bubbles(page);
@@ -139,7 +156,7 @@ for (const id of PAGES) {
   });
   await page.waitForTimeout(1000);
   const button = page.locator('.mc-reset-button');
-  ok('reset-button: its label is the one written', (await button.getAttribute('aria-label')) === '地図を元に戻す');
+  ok('reset-button: its label is the one written', (await button.getAttribute('aria-label')) === TEXT.reset);
   await button.click();
   await page.waitForTimeout(1500);
   const camera = await page.evaluate(() => {
@@ -165,7 +182,7 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
 
 // Extensions: the tile service worker (GeoJSON, KML and heatmap tiles) is served and controls the page.
 {
-  const { page } = await open('/extension/geojson-basic');
+  const { page } = await open(`${prefix}/extension/geojson-basic`);
   const sw = await page.evaluate(async () => {
     const reg = await navigator.serviceWorker.getRegistration();
     return { script: reg?.active?.scriptURL ?? reg?.installing?.scriptURL ?? null };
@@ -176,7 +193,7 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
 
 // Earthquakes: a point's bubble shows that quake ({{ quake.properties.mag }} …), another point changes it.
 {
-  const { page } = await open('/extension/geojson-earthquakes');
+  const { page } = await open(`${prefix}/extension/geojson-earthquakes`);
   await toView(page, 0);
   await page.waitForTimeout(2500);
   await click(page, 51.867, 176.888);
@@ -184,7 +201,7 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
   await click(page, 44.026, 147.608);
   const second = await bubbles(page);
   ok('geojson-earthquakes: the bubble shows the clicked quake, and the next one',
-    first.length === 1 && first[0].startsWith('マグニチュード 7.4') && second.length === 1 && second[0].startsWith('マグニチュード') && second[0] !== first[0],
+    first.length === 1 && first[0].startsWith(`${TEXT.magnitude}7.4`) && second.length === 1 && second[0].startsWith(TEXT.magnitude) && second[0] !== first[0],
     { first, second });
   await page.screenshot({ path: `${out}/earthquake-bubble.png` });
   await page.close();
@@ -192,27 +209,27 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
 
 // KML: a point, the second polygon of a MultiGeometry, a route; an empty spot closes the bubble.
 {
-  const { page } = await open('/extension/kml-layer');
+  const { page } = await open(`${prefix}/extension/kml-layer`);
   await toView(page, 0);
   await page.waitForTimeout(2500);
   await click(page, 34.9986, 135.7792);
   const point = await bubbles(page);
-  ok('kml-layer: a point shows its name and ExtendedData in the bubble', point.length === 1 && point[0].startsWith('八坂の塔（法観寺）（見どころ）'), point);
+  ok('kml-layer: a point shows its name and ExtendedData in the bubble', point.length === 1 && point[0].startsWith(TEXT.kml.point), point);
   await click(page, 34.9938, 135.7865);
   const multi = await bubbles(page);
-  ok('kml-layer: the second polygon of a MultiGeometry is the same placemark', multi.length === 1 && multi[0].startsWith('清水寺（寺院（境内））'), multi);
+  ok('kml-layer: the second polygon of a MultiGeometry is the same placemark', multi.length === 1 && multi[0].startsWith(TEXT.kml.multi), multi);
   await click(page, 35.0015, 135.7875);
   ok('kml-layer: an empty spot closes the bubble', (await bubbles(page)).length === 0, await bubbles(page));
   await click(page, 34.9976, 135.7804);
   const route = await bubbles(page);
-  ok('kml-layer: a route (LineString) is hit too', route.length === 1 && route[0].startsWith('清水坂〜ねねの道（散策路）'), route);
+  ok('kml-layer: a route (LineString) is hit too', route.length === 1 && route[0].startsWith(TEXT.kml.route), route);
   await page.screenshot({ path: `${out}/kml-clicked.png` });
   await page.close();
 }
 
 // Heatmap: the 120 points of one HeatmapPoints are drawn (the heatmap's red is on the map).
 {
-  const { page } = await open('/extension/heatmap');
+  const { page } = await open(`${prefix}/extension/heatmap`);
   await toView(page, 0);
   await page.waitForTimeout(4000);
   const shot = (await page.locator('.mapconductor-map').first().screenshot()).toString('base64');
@@ -239,7 +256,7 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
 // published js-sdk-core 0.5 an image that arrived while its marker was being added stayed blank
 // (some runs); the group waits for the images until js-sdk-core#77 is published.
 {
-  const { page } = await open('/extension/marker-cluster');
+  const { page } = await open(`${prefix}/extension/marker-cluster`);
   await toView(page, 0);
   await page.waitForTimeout(4000);
   const map = page.locator('.mapconductor-map').first();
@@ -284,7 +301,7 @@ for (const [path, file] of [['/marker/marker-image-icon', '/img/pin-red.png'], [
 const tilesServed = (page) => page.evaluate(() => performance.getEntriesByType('resource').filter((r) => r.name.includes('/__tiles/')).length);
 
 {
-  const { page } = await open('/extension/pmtiles-raster');
+  const { page } = await open(`${prefix}/extension/pmtiles-raster`);
   await toView(page, 0);
   await page.waitForTimeout(3000);
   const n = await tilesServed(page);
@@ -294,7 +311,7 @@ const tilesServed = (page) => page.evaluate(() => performance.getEntriesByType('
 
 // GeoPackage: the tile table and the feature tables of one .gpkg, read in parts (HTTP Range); a feature click.
 {
-  const { page } = await open('/extension/geopackage');
+  const { page } = await open(`${prefix}/extension/geopackage`);
   const ranged = [];
   page.on('response', (r) => { if (r.url().endsWith('.gpkg')) ranged.push(r.status()); });
   await page.reload();
@@ -308,13 +325,13 @@ const tilesServed = (page) => page.evaluate(() => performance.getEntriesByType('
   await click(page, 35.6812, 139.7671);
   await page.waitForTimeout(2000);
   const picked = await bubbles(page);
-  ok('geopackage: a click on a feature shows its table and attributes', picked.length === 1 && /^(building|road|railway|waterarea|label)（id \d+）/.test(picked[0]), picked);
+  ok('geopackage: a click on a feature shows its table and attributes', picked.length === 1 && /^(building|road|railway|waterarea|label)\s*[（(]id \d+[)）]/.test(picked[0]), picked);
   await page.screenshot({ path: `${out}/geopackage-click.png` });
   await page.close();
 }
 
 {
-  const { page } = await open('/extension/vector-tile');
+  const { page } = await open(`${prefix}/extension/vector-tile`);
   await toView(page, 0);
   await page.waitForTimeout(5000);
   const n = await tilesServed(page);

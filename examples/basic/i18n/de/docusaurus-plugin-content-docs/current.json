@@ -1,0 +1,34 @@
+{
+  "version.label": {
+    "message": "Next",
+    "description": "The label for version current"
+  },
+  "sidebar.samples.category.はじめに": {
+    "message": "Erste Schritte",
+    "description": "The label for category 'はじめに' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.吹き出し": {
+    "message": "Infoblasen",
+    "description": "The label for category '吹き出し' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.プロバイダ": {
+    "message": "Anbieter",
+    "description": "The label for category 'プロバイダ' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.マーカー": {
+    "message": "Marker",
+    "description": "The label for category 'マーカー' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.図形": {
+    "message": "Formen",
+    "description": "The label for category '図形' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.レイヤー": {
+    "message": "Ebenen",
+    "description": "The label for category 'レイヤー' in sidebar 'samples'"
+  },
+  "sidebar.samples.category.拡張パッケージ": {
+    "message": "Erweiterungspakete",
+    "description": "The label for category '拡張パッケージ' in sidebar 'samples'"
+  }
+}
