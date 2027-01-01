@@ -27,6 +27,7 @@
   "dependencies": {
     "@mapconductor/docusaurus-sdk": "^0.1.0",
     "@mapconductor/js-map-dsl": "^0.1.0",
+    "@mapconductor/js-marker-clustering": "^0.6.1",
     "@mapconductor/react-marker-clustering": "^0.6.0"
   },
   "peerDependencies": {
