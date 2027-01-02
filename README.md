@@ -77,3 +77,10 @@ npm run start --workspace @mapconductor/example-docusaurus-basic   # dev server
 npm run build --workspace @mapconductor/example-docusaurus-basic && npx --workspace @mapconductor/example-docusaurus-basic docusaurus serve --port 3210
 BASE=http://localhost:3210 node examples/basic/scripts/smoke-samples.mjs <screenshot dir>
 ```
+
+## Release
+
+`develop` is the working branch; a merge into `main` releases:
+
+- **Sample site:** `.github/workflows/deploy-pages.yml` builds `examples/basic` (every locale) and publishes it with GitHub Pages at <https://demo-docusaurus.mapconductor.com/>. The providers' keys come from the repository's `PUBLIC_*` Actions secrets (see `examples/basic/.env.example`); a provider without one shows its map's error.
+- **npm:** `.github/workflows/npm-publish.yml` publishes `docusaurus-sdk`, `docusaurus-for-*` and the extensions. A version already on npm is skipped, so raise `version` in the packages to release. `js-map-dsl` is published by astro-sdk.
