@@ -24,7 +24,7 @@ const config = {
   title: 'MapConductor for Docusaurus',
   tagline: TAGLINES[locale] ?? TAGLINES.ja,
   favicon: 'img/favicon.ico',
-  url: 'https://example.com',
+  url: 'https://demo-docusaurus.mapconductor.com',
   baseUrl: '/',
   onBrokenLinks: 'throw',
   i18n: {
