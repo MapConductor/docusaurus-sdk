@@ -1,0 +1,100 @@
+name: npm publish
+
+# Publishes the packages of this repository on every push to main: the
+# Docusaurus packages (docusaurus-sdk, docusaurus-for-*, the extensions). A
+# version that is already on npm is skipped, so a push that does not raise a
+# version publishes nothing. js-map-dsl, a submodule here, is published by
+# astro-sdk; the react-* and js-* packages by react-sdk.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Trusted publishing: npm exchanges the workflow's OIDC token for a
+  # short-lived publish token, for packages that have this repository and
+  # this workflow file as their trusted publisher.
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout (with the js-map-dsl submodule)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted publishing needs npm 11.5.1 or later.
+      - name: Update npm
+        run: npm install -g npm@^12.2.2
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the packages
+        run: npm run build:packages
+
+      # In publish order: a package's @mapconductor dependencies come first.
+      - name: List the packages
+        id: list
+        run: echo "packages=docusaurus-sdk $(ls -d docusaurus-for-* docusaurus-geojson docusaurus-kml docusaurus-heatmap docusaurus-marker-clustering docusaurus-pmtiles docusaurus-geopackage docusaurus-vectortile | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
+      - name: Preflight
+        run: node scripts/preflight-publish.mjs ${{ steps.list.outputs.packages }}
+
+      - name: Publish
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in ${{ steps.list.outputs.packages }}; do
+            name="$(node -p "require('./${dir}/package.json').name")"
+            version="$(node -p "require('./${dir}/package.json').version")"
+            if npm view "${name}@${version}" version >/dev/null 2>&1; then
+              echo "skip ${name}@${version}: already on npm"
+              continue
+            fi
+            echo "::group::${name}@${version}"
+            # Provenance is off: the registry rejects it unless repository.url
+            # names this repository, which the packages do not declare.
+            (cd "${dir}" && npm publish --access public --provenance=false)
+            echo "::endgroup::"
+          done
+        env:
+          # npm tries the OIDC exchange first and falls back to this token,
+          # which a package's first publish needs: a trusted publisher can
+          # only be added to a package that already exists.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # A brand-new package name can take minutes to become readable, and a
+      # scoped package left "restricted" looks the same as a missing one to an
+      # anonymous request. An anonymous 200 is what proves users can install it.
+      - name: Verify anonymous visibility
+        shell: bash
+        run: |
+          set -uo pipefail
+          failed=()
+          for dir in ${{ steps.list.outputs.packages }}; do
+            name="$(node -p "require('./${dir}/package.json').name")"
+            version="$(node -p "require('./${dir}/package.json').version")"
+            code=000
+            for attempt in $(seq 1 30); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$(printf '%s' "${name}" | sed 's|/|%2F|')/${version}")"
+              [ "${code}" = "200" ] && break
+              sleep 30
+            done
+            if [ "${code}" = "200" ]; then echo "ok ${name}@${version}"; else echo "::error::${name}@${version} is not readable (HTTP ${code})"; failed+=("${name}"); fi
+          done
+          [ ${#failed[@]} -eq 0 ]

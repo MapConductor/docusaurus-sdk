@@ -1,0 +1,75 @@
+name: Deploy the sample site to GitHub Pages
+
+# Builds examples/basic (the sample site, in every locale) and publishes it
+# with GitHub Pages on every push to main. The site is served at the root of a
+# custom domain (demo-docusaurus.mapconductor.com): js-sdk-core registers its
+# tile service worker at /tile-sw.js, so the site cannot live under a project
+# path such as /docusaurus-sdk/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits instead of cancelling a
+# deployment that is already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (with the js-map-dsl submodule)
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the packages
+        run: npm run build:packages
+
+      # The map views read their keys from PUBLIC_* at build time and write
+      # them into the pages: each key must be restricted to the site's domain.
+      # A provider whose secret is not set shows its map's error instead.
+      - name: Build the sample site
+        run: npm run build --workspace @mapconductor/example-docusaurus-basic
+        env:
+          PUBLIC_ARCGIS_API_KEY: ${{ secrets.PUBLIC_ARCGIS_API_KEY }}
+          PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.PUBLIC_GOOGLE_MAPS_API_KEY }}
+          PUBLIC_MAPBOX_ACCESS_TOKEN: ${{ secrets.PUBLIC_MAPBOX_ACCESS_TOKEN }}
+          PUBLIC_HERE_API_KEY: ${{ secrets.PUBLIC_HERE_API_KEY }}
+          PUBLIC_TOMTOM_API_KEY: ${{ secrets.PUBLIC_TOMTOM_API_KEY }}
+          PUBLIC_MAPTILER_API_KEY: ${{ secrets.PUBLIC_MAPTILER_API_KEY }}
+          PUBLIC_LONGDO_API_KEY: ${{ secrets.PUBLIC_LONGDO_API_KEY }}
+          PUBLIC_AZURE_MAPS_SUBSCRIPTION_KEY: ${{ secrets.PUBLIC_AZURE_MAPS_SUBSCRIPTION_KEY }}
+          PUBLIC_MAPKIT_TOKEN: ${{ secrets.PUBLIC_MAPKIT_TOKEN }}
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: examples/basic/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
